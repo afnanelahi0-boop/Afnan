@@ -1,0 +1,63 @@
+name: Build Afnan Software
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows desktop build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate platform files
+        run: flutter create --platforms=windows .
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Run tests
+        run: flutter test
+      - name: Build Windows release
+        run: flutter build windows --release
+      - name: Package Windows app
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath Afnan-Software-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Afnan-Software-Windows
+          path: Afnan-Software-Windows.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: iOS unsigned build (requires Apple signing to install)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate platform files
+        run: flutter create --platforms=ios .
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build iOS without signing
+        run: flutter build ios --release --no-codesign
+      - name: Package unsigned app
+        run: |
+          cd build/ios/iphoneos
+          zip -r "$GITHUB_WORKSPACE/Afnan-Software-iOS-unsigned.zip" Runner.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Afnan-Software-iOS-unsigned
+          path: Afnan-Software-iOS-unsigned.zip
+          if-no-files-found: error
+          retention-days: 14
