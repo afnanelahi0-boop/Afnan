@@ -32,7 +32,7 @@ void main() {
   });
 
   test('reservation checks available quantity and does not post invoice', () {
-    const batch = StockBatch(
+    final batch = StockBatch(
       id: 'batch-1',
       productId: 'med-1',
       companyId: 'company-a',
