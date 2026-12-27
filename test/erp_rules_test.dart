@@ -3,7 +3,7 @@ import 'package:afnan_software/domain/erp_models.dart';
 
 void main() {
   const rules = ErpRules();
-  final scope = CompanyScope(companyId: 'company-a', branchId: 'main');
+  const scope = CompanyScope(companyId: 'company-a', branchId: 'main');
 
   SalesInvoice invoice({DocumentStatus status = DocumentStatus.draft}) =>
       SalesInvoice(
@@ -55,7 +55,7 @@ void main() {
   });
 
   test('reservation rejects overselling', () {
-    const batch = StockBatch(
+    final batch = StockBatch(
       id: 'batch-1',
       productId: 'med-1',
       companyId: 'company-a',
