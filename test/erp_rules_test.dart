@@ -90,7 +90,7 @@ void main() {
       ],
     );
     const reservations = [
-      StockReservation(batchId: 'batch-1', invoiceId: 'inv-1', quantity: 2),
+      StockReservation(batchId: 'batch-1', invoiceId: 'inv-1', quantity: 2, productId: 'med-1'),
     ];
     expect(
       () => rules.validatePosting(
@@ -107,6 +107,56 @@ void main() {
         invoice: doc,
         journal: journal,
         reservations: const [],
+      ),
+      throwsStateError,
+    );
+  });
+
+  test('posting rejects a journal total different from invoice total', () {
+    const journal = JournalEntry(
+      id: 'j-wrong',
+      companyId: 'company-a',
+      sourceDocumentId: 'inv-1',
+      isReversal: false,
+      lines: [
+        JournalLine(accountId: 'receivable', side: LedgerSide.debit, amount: Money(24000)),
+        JournalLine(accountId: 'sales', side: LedgerSide.credit, amount: Money(24000)),
+      ],
+    );
+    expect(
+      () => rules.validatePosting(
+        scope: scope,
+        invoice: invoice(),
+        journal: journal,
+        reservations: const [
+          StockReservation(batchId: 'batch-1', invoiceId: 'inv-1',
+              quantity: 2, productId: 'med-1'),
+        ],
+      ),
+      throwsStateError,
+    );
+  });
+
+  test('posting rejects reservations for a different product', () {
+    const journal = JournalEntry(
+      id: 'j-1',
+      companyId: 'company-a',
+      sourceDocumentId: 'inv-1',
+      isReversal: false,
+      lines: [
+        JournalLine(accountId: 'receivable', side: LedgerSide.debit, amount: Money(25000)),
+        JournalLine(accountId: 'sales', side: LedgerSide.credit, amount: Money(25000)),
+      ],
+    );
+    expect(
+      () => rules.validatePosting(
+        scope: scope,
+        invoice: invoice(),
+        journal: journal,
+        reservations: const [
+          StockReservation(batchId: 'batch-1', invoiceId: 'inv-1',
+              quantity: 2, productId: 'wrong-product'),
+        ],
       ),
       throwsStateError,
     );
