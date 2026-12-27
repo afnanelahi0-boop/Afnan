@@ -145,6 +145,7 @@ class StockReservation {
   final String batchId;
   final String invoiceId;
   final int quantity;
+  final String productId;
 }
 
 class AuditEvent {
@@ -185,6 +186,7 @@ class ErpRules {
       batchId: batch.id,
       invoiceId: invoice.id,
       quantity: quantity,
+      productId: batch.productId,
     );
   }
 
@@ -207,12 +209,39 @@ class ErpRules {
     if (!journal.isBalanced) {
       throw StateError('Journal entry is not balanced.');
     }
-    final reserved = reservations
-        .where((item) => item.invoiceId == invoice.id)
-        .fold(0, (sum, item) => sum + item.quantity);
-    final requested = invoice.lines.fold(0, (sum, line) => sum + line.quantity);
-    if (reserved != requested) {
-      throw StateError('All invoice quantities must be reserved before posting.');
+    if (invoice.lines.isEmpty ||
+        invoice.lines.any((line) =>
+            line.quantity <= 0 ||
+            line.unitRate.minorUnits < 0 ||
+            line.discount.minorUnits < 0 ||
+            line.discount.minorUnits > line.gross.minorUnits)) {
+      throw StateError('Invoice contains an invalid quantity, rate, or discount.');
+    }
+    final debitTotal = journal.lines
+        .where((line) => line.side == LedgerSide.debit)
+        .fold(0, (sum, line) => sum + line.amount.minorUnits);
+    if (debitTotal != invoice.total.minorUnits) {
+      throw StateError('Journal total must equal the sales invoice total.');
+    }
+    final invoiceQuantities = <String, int>{};
+    for (final line in invoice.lines) {
+      final key = '${line.productId}::${line.batchId}';
+      invoiceQuantities.update(key, (value) => value + line.quantity,
+          ifAbsent: () => line.quantity);
+    }
+    final reservedQuantities = <String, int>{};
+    for (final item in reservations.where((item) => item.invoiceId == invoice.id)) {
+      if (item.quantity <= 0) {
+        throw StateError('Reservation quantity must be positive.');
+      }
+      final key = '${item.productId}::${item.batchId}';
+      reservedQuantities.update(key, (value) => value + item.quantity,
+          ifAbsent: () => item.quantity);
+    }
+    if (invoiceQuantities.length != reservedQuantities.length ||
+        invoiceQuantities.entries.any(
+            (entry) => reservedQuantities[entry.key] != entry.value)) {
+      throw StateError('Reservations must match each invoice product and batch.');
     }
   }
 
