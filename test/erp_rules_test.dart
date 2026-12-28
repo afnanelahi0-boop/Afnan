@@ -41,7 +41,7 @@ void main() {
       expiryDate: DateTime.utc(2027, 1, 1),
       quantity: 10,
       reservedQuantity: 3,
-      unitCost: Money(7000),
+      unitCost: const Money(7000),
     );
     final reservation = rules.reserve(
       scope: scope,
@@ -64,7 +64,7 @@ void main() {
       expiryDate: DateTime.utc(2027, 1, 1),
       quantity: 5,
       reservedQuantity: 4,
-      unitCost: Money(7000),
+      unitCost: const Money(7000),
     );
     expect(
       () => rules.reserve(
