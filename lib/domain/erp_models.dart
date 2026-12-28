@@ -141,6 +141,7 @@ class StockReservation {
     required this.batchId,
     required this.invoiceId,
     required this.quantity,
+    required this.productId,
   });
   final String batchId;
   final String invoiceId;
